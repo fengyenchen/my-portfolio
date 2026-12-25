@@ -5,19 +5,16 @@ import AboutClient from './AboutClient';
 export const revalidate = 0;
 
 export default async function AboutPage() {
-  const profile = await prisma.profile.findFirst();
-  const educationList = await prisma.education.findMany({
-    orderBy: { sortOrder: 'asc' }
-  })
-  const experienceList = await prisma.experience.findMany({
-    orderBy: { sortOrder: 'asc' }
-  })
-  const skills = await prisma.skill.findMany({
-    orderBy: { sortOrder: 'asc' }
-  })
+  // 四個查詢同時進行，不必一個等一個
+  const [profile, educationList, experienceList, skills] = await Promise.all([
+    prisma.profile.findFirst(),
+    prisma.education.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.experience.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.skill.findMany({ orderBy: { sortOrder: 'asc' } }),
+  ])
 
   return (
-    <div className="about">
+    <div className="about page-enter flex-1 flex flex-col">
 
       <AboutClient initialProfile={profile} initialEducations={educationList} initialExperiences={experienceList} initialSkills={skills} />
 

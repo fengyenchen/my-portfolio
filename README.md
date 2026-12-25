@@ -26,7 +26,7 @@
 1. **高效能零閃爍載入 (Flicker-Free Loading)**: 全面由後端 Server Component 直接連線資料庫撈取初始資料（`initialData`），省去客戶端二次請求的時間，大幅優化 FCP（First Contentful Paint）與整體網頁載入流暢度。
 2. **Server / Client 職責分離**: 
    - **Server Components (`page.tsx`)**: 專職在伺服器端高速、安全地處理非同步資料查詢與排序，保障資料庫連線與敏感憑證的安全性。
-   - **Client Components (`*Client.tsx`)**: 專注於前端 UI 互動狀態維護、即時資料分類篩選與動態視覺效果。
+   - **畫面元件 (`*Client.tsx`)**: 負責各頁排版；只有需要互動的部分（首頁特效、`FadeImage`、選單）才是 Client Component，減少瀏覽器要下載的 JavaScript。
 3. **動態排序系統 (Dynamic Ordering)**: 全站資料表皆導入 `sortOrder` 控制欄位，可自由在資料庫後台或透過種子腳本隨時微調學經歷、作品集的展示順序。
 4. **流暢的客戶端資料清洗 (Client-Side Filtering)**: 透過 JavaScript 陣列方法（如 `.filter()`）在 Client 端將後端傳入的資料集進行精準分類（如 `Skill` 依前端、後端、設計等分類），確保元件高效能渲染且結構清晰。
 
@@ -37,8 +37,9 @@
 ```text
 my-portfolio/
 ├── app/                        # Next.js App Router 核心路由
-│   ├── page.tsx                # 首頁 (Server 端資料撈取)
-│   ├── HomeClient.tsx          # 首頁互動組件 (跑打字機與名字特效)
+│   ├── (home)/                 # 首頁
+│   │   ├── page.tsx            # Server 端資料撈取
+│   │   └── HomeClient.tsx      # 首頁互動組件 (跑打字機與名字特效)
 │   ├── about/                  # 關於我區塊
 │   │   ├── page.tsx            # 四區塊並行非同步撈取 (Profile, Edu, Exp, Skill)
 │   │   └── AboutClient.tsx     # 依類別過濾並渲染膠囊標籤
@@ -46,7 +47,7 @@ my-portfolio/
 │   ├── programming-projects/   # 程式作品頁面 (個人網站、共享部落格等專案)
 │   ├── exhibitions/            # 實體模型、展覽經歷
 │   └── photography/            # 攝影作品集
-├── components/                 # 可複用的 UI 互動組件 (FuzzyText, TextType, Menu)
+├── components/                 # 可複用的 UI 組件 (FuzzyText, TextType, Menu, FadeImage, Skeletons)
 ├── lib/                        # 全域工具庫
 │   └── db.ts                   # Prisma Client 單例模式執行個體
 ├── prisma/                     # 資料庫配置

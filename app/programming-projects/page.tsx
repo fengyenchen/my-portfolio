@@ -10,7 +10,7 @@ export default async function ProgrammingProjectsPage() {
   });
 
   return (
-    <div className="programming-projects">      
+    <div className="programming-projects page-enter flex-1 flex flex-col">      
       
       <ProgrammingProjectsClient initialProjects={projects} />
 

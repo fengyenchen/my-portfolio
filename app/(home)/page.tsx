@@ -8,7 +8,7 @@ export default async function HomePage() {
   const typingTexts = await prisma.typingText.findMany()
 
   return (
-    <div className="home h-full">
+    <div className="home flex-1 flex flex-col">
       <HomeClient initialTypingTexts={typingTexts} />
     </div>
   );

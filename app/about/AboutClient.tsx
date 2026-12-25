@@ -1,7 +1,5 @@
-"use client"
-
-import { useState } from 'react';
 import type { Profile, Education, Experience, Skill } from '@prisma/client';
+import EmptyState from '@/components/EmptyState';
 
 interface ClientProps {
     initialProfile: Profile | null;
@@ -10,135 +8,87 @@ interface ClientProps {
     initialSkills: Skill[];
 }
 
-export default function AboutPage({ initialProfile, initialEducations, initialExperiences, initialSkills }: ClientProps) {
-    const [profile] = useState<Profile | null>(initialProfile);
-    const [educationList] = useState<Education[]>(initialEducations);
-    const [experienceList] = useState<Experience[]>(initialExperiences);
-    const [skills] = useState<Skill[]>(initialSkills);
+const skillCategories = ["Frontend", "Backend", "Tools", "Database", "Design"];
 
-    const isEmpty = !profile && educationList.length === 0 && experienceList.length === 0 && skills.length === 0
+interface TimelineItem {
+    id: string;
+    title: string;
+    detail: string;
+    period: string;
+}
+
+function Timeline({ heading, items }: { heading: string; items: TimelineItem[] }) {
+    if (items.length === 0) return null;
+
+    return (
+        <section>
+            <h2 className="page-subtitle">{heading}</h2>
+            <ul className="ml-1 border-l border-primary/20 flex flex-col gap-5">
+                {items.map((item) => (
+                    <li
+                        key={item.id}
+                        className="relative pl-5 before:absolute before:-left-1 before:top-2 before:size-[7px] before:rounded-full before:bg-primary/60"
+                    >
+                        <h3 className="font-bold">{item.title}</h3>
+                        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-x-4">
+                            <p className="text-primary/80 text-sm">{item.detail}</p>
+                            <span className="text-primary/70 text-xs font-mono shrink-0">{item.period}</span>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+export default function AboutClient({ initialProfile, initialEducations, initialExperiences, initialSkills }: ClientProps) {
+    const isEmpty = !initialProfile && initialEducations.length === 0 && initialExperiences.length === 0 && initialSkills.length === 0
 
     if (isEmpty) {
-        return (
-            <div className="h-full w-full flex flex-col justify-center items-center gap-8 p-8 text-primary relative">
-                <div className="fixed top-1/2 transform -translate-y-1/2 flex justify-center items-center text-primary/80">目前尚無簡介</div>
-            </div>
-
-        );
+        return <EmptyState>目前尚無簡介</EmptyState>;
     }
 
     return (
-        <div className="h-full w-full flex flex-col justify-start items-start gap-8 p-8 text-primary relative">
-            {profile ? (
-                <div className="content">
-                    <h1 className="page-title">{profile?.name}</h1>
-                    <div className="bio-content" dangerouslySetInnerHTML={{ __html: profile.bio }} />
-                </div>
-            ) : (
-                <></>
+        <div className="flex flex-col gap-10 text-primary">
+            {initialProfile && (
+                <section>
+                    <h1 className="page-title">{initialProfile.name}</h1>
+                    <div className="bio-content max-w-3xl leading-relaxed" dangerouslySetInnerHTML={{ __html: initialProfile.bio }} />
+                </section>
             )}
 
-            {educationList.length > 0 ? (
-                <div className="education w-full">
-                    <h2 className="page-subtitle">Education</h2>
-                    <div className="education-items flex flex-col gap-4 pl-2 w-full">
-                        {educationList.map((edu, index) => (
-                            <div key={edu.id || index} className="education-item flex flex-col hover:translate-x-1 transition">
-                                <h3 className="text-primary/80 font-bold">{edu.institution}</h3>
-                                <div className="flex flex-col md:flex-row md:justify-between justify-start md:items-center w-full">
-                                    <h4 className="text-primary/80 text-sm">{edu.department}</h4>
-                                    <span className="block text-primary/50 text-xs">{edu.period}</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ) : (
-                <></>
-            )}
+            <Timeline
+                heading="Education"
+                items={initialEducations.map((edu) => ({ id: edu.id, title: edu.institution, detail: edu.department, period: edu.period }))}
+            />
 
-            {experienceList.length > 0 ? (
-                <div className="experience w-full">
-                    <h2 className="page-subtitle">Experience</h2>
-                    <div className="experience-items flex flex-col gap-4 pl-2 w-full">
-                        {experienceList.map((exp, index) => (
-                            <div key={exp.id || index} className="experience-item flex flex-col hover:translate-x-1 transition">
-                                <h3 className="text-primary/80 font-bold">{exp.institution}</h3>
-                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center w-full">
-                                    <h4 className="text-primary/80 text-sm">{exp.role}</h4>
-                                    <span className="block text-primary/50 text-xs">{exp.period}</span>
-                                </div>
-                            </div>
-                        ))}
+            <Timeline
+                heading="Experience"
+                items={initialExperiences.map((exp) => ({ id: exp.id, title: exp.institution, detail: exp.role, period: exp.period }))}
+            />
 
-                    </div>
-                </div>
-            ) : (
-                <></>
-            )}
-
-            {skills.length > 0 ? (
-                <div className="skills w-full">
+            {initialSkills.length > 0 && (
+                <section>
                     <h2 className="page-subtitle">Skills</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                        {skillCategories.map((category) => {
+                            const skills = initialSkills.filter((skill) => skill.category === category);
+                            if (skills.length === 0) return null;
 
-                    <div className="skills-items flex flex-col gap-4 pl-2 w-full">
-                        <div className="frontend">
-                            <h3 className="text-primary/80 font-bold mb-2">Frontend</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.filter((skill) => skill.category === "Frontend").map((skill, index) => (
-                                    <div key={skill.id || index} className="frontend-item bg-primary/6 hover:bg-primary/10 transition text-primary/80 text-sm font-mono px-2 rounded-full">
-                                        {skill.name}
+                            return (
+                                <div key={category}>
+                                    <h3 className="font-bold mb-2">{category}</h3>
+                                    <div className="flex flex-wrap gap-2">
+                                        {skills.map((skill) => (
+                                            <span key={skill.id} className="tag font-mono">{skill.name}</span>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="backend">
-                            <h3 className="text-primary/80 font-bold mb-2">Backend</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.filter((skill) => skill.category === "Backend").map((skill, index) => (
-                                    <div key={skill.id || index} className="backend-item bg-primary/6 hover:bg-primary/10 transition text-primary/80 text-sm font-mono px-2 rounded-full">
-                                        {skill.name}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="tools">
-                            <h3 className="text-primary/80 font-bold mb-2">Tools</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.filter((skill) => skill.category === "Tools").map((skill, index) => (
-                                    <div key={skill.id || index} className="tools-item bg-primary/6 hover:bg-primary/10 transition text-primary/80 text-sm font-mono px-2 rounded-full">
-                                        {skill.name}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="database">
-                            <h3 className="text-primary/80 font-bold mb-2">Database</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.filter((skill) => skill.category === "Database").map((skill, index) => (
-                                    <div key={skill.id || index} className="database-item bg-primary/6 hover:bg-primary/10 transition text-primary/80 text-sm font-mono px-2 rounded-full">
-                                        {skill.name}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="design">
-                            <h3 className="text-primary/80 font-bold mb-2">Design</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.filter((skill) => skill.category === "Design").map((skill, index) => (
-                                    <div key={skill.id || index} className="design-item bg-primary/6 hover:bg-primary/10 transition text-primary/80 text-sm font-mono px-2 rounded-full">
-                                        {skill.name}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                                </div>
+                            );
+                        })}
                     </div>
-
-                </div>
-            ) : (
-                <></>
+                </section>
             )}
-
         </div>
     );
 }
