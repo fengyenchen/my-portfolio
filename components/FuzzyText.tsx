@@ -89,7 +89,8 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
       const offCtx = offscreen.getContext('2d');
       if (!offCtx) return;
 
-      offCtx.font = `${fontWeight} ${fontSizeStr} ${computedFontFamily}`;
+      const resolvedFont = `${fontWeight} ${numericFontSize}px ${computedFontFamily}`;
+      offCtx.font = resolvedFont;
       offCtx.textBaseline = 'alphabetic';
 
       let totalWidth = 0;
@@ -114,11 +115,14 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
       const extraWidthBuffer = 10;
       const offscreenWidth = textBoundingWidth + extraWidthBuffer;
 
-      offscreen.width = offscreenWidth;
-      offscreen.height = tightHeight;
+      // 依螢幕像素密度放大畫布，高解析度螢幕上文字才不會模糊
+      const dpr = Math.min(Math.ceil(window.devicePixelRatio || 1), 2);
+      offscreen.width = offscreenWidth * dpr;
+      offscreen.height = tightHeight * dpr;
+      offCtx.scale(dpr, dpr);
 
       const xOffset = extraWidthBuffer / 2;
-      offCtx.font = `${fontWeight} ${fontSizeStr} ${computedFontFamily}`;
+      offCtx.font = resolvedFont;
       offCtx.textBaseline = 'alphabetic';
 
       if (gradient && Array.isArray(gradient) && gradient.length >= 2) {
@@ -126,7 +130,8 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
         gradient.forEach((c, i) => grad.addColorStop(i / (gradient.length - 1), c));
         offCtx.fillStyle = grad;
       } else {
-        offCtx.fillStyle = color;
+        // canvas 不認得 currentColor 與 CSS 變數，先換成實際顏色
+        offCtx.fillStyle = color === 'currentColor' ? window.getComputedStyle(canvas).color : color;
       }
 
       if (letterSpacing !== 0) {
@@ -139,11 +144,22 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
         offCtx.fillText(text, xOffset - actualLeft, actualAscent);
       }
 
-      const horizontalMargin = fuzzRange + 20;
+      const horizontalMargin = Math.ceil(fuzzRange / 2) + 2;
       const verticalMargin = direction === 'vertical' || direction === 'both' ? fuzzRange + 10 : 0;
-      canvas.width = offscreenWidth + horizontalMargin * 2;
-      canvas.height = tightHeight + verticalMargin * 2;
+      const canvasWidth = offscreenWidth + horizontalMargin * 2;
+      const canvasHeight = tightHeight + verticalMargin * 2;
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      canvas.style.width = `${canvasWidth}px`;
+      canvas.style.height = `${canvasHeight}px`;
+      ctx.scale(dpr, dpr);
       ctx.translate(horizontalMargin, verticalMargin);
+
+      // 使用者偏好減少動態時，只畫一次靜態文字
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        ctx.drawImage(offscreen, 0, 0, offscreenWidth, tightHeight);
+        return;
+      }
 
       const interactiveLeft = horizontalMargin + xOffset;
       const interactiveTop = verticalMargin;
@@ -218,7 +234,7 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
           if (direction === 'vertical' || direction === 'both') {
             dy = Math.floor(currentIntensity * (Math.random() - 0.5) * fuzzRange * 0.5);
           }
-          ctx.drawImage(offscreen, 0, j, offscreenWidth, 1, dx, j + dy, offscreenWidth, 1);
+          ctx.drawImage(offscreen, 0, j * dpr, offscreen.width, dpr, dx, j + dy, offscreenWidth, 1);
         }
         animationFrameId = window.requestAnimationFrame(run);
       };
@@ -251,7 +267,6 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
 
       const handleTouchMove = (e: TouchEvent) => {
         if (!enableHover) return;
-        e.preventDefault();
         const rect = canvas.getBoundingClientRect();
         const touch = e.touches[0];
         const x = touch.clientX - rect.left;
@@ -266,7 +281,7 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
       if (enableHover) {
         canvas.addEventListener('mousemove', handleMouseMove);
         canvas.addEventListener('mouseleave', handleMouseLeave);
-        canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
         canvas.addEventListener('touchend', handleTouchEnd);
       }
 
@@ -326,7 +341,7 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
     letterSpacing
   ]);
 
-  return <canvas ref={canvasRef} className={className} />;
+  return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
 };
 
 export default FuzzyText;

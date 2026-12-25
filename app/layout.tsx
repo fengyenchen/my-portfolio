@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { prisma } from '@/lib/db'
@@ -18,9 +18,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Yen-Chen, Feng's Portfolio",
   description: "Yen-Chen, Feng's 的數位名片",
-  icons: {
-    icon: "https://lusxdwrmykhitndhsbwp.supabase.co/storage/v1/object/public/my-portfolio/favicon.png",
-  },
   openGraph: {
     title: "馮妍禎 (Feng Yen-Chen) 的作品集",
     description: "這是我的個人作品集，歡迎查看我的作品！ This is my personal portfolio. Feel free to take a look at my work!",
@@ -35,6 +32,10 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#f1dd9f",
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -45,21 +46,21 @@ export default async function RootLayout({
   return (
     <html
       lang="zh-TW"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased bg-background`}
+      className={`${geistSans.variable} ${geistMono.variable} lg:h-full antialiased bg-background`}
     >
-      <body className="h-full w-full bg-background text-primary overflow-x-hidden lg:overflow-hidden">
-        <div className="h-full w-full lg:h-[calc(100vh-4rem)] lg:w-[calc(100vw-4rem)] flex flex-col lg:flex-row items-stretch m-0 lg:m-8 p-4 lg:p-0 gap-4 lg:gap-8 bg-background">
-          
-          {/* 選單 */}
-          <div className="w-auto h-auto lg:w-80 lg:h-full shrink-0 border-0 lg:border border-primary rounded bg-transparent lg:bg-sub-background p-0 lg:p-4 overflow-visible lg:overflow-x-hidden lg:overflow-y-auto">
-            <MobileMenu />
-            <Menu info={infoData} />
-          </div>
+      <body className="w-full lg:h-full bg-background text-primary lg:overflow-hidden">
+        <div className="min-h-svh lg:min-h-0 lg:h-[calc(100dvh-4rem)] flex flex-col lg:flex-row items-stretch lg:m-8 px-4 pb-4 lg:p-0 lg:gap-8">
 
-          {/* 內容 */}
-          <div className="flex-1 w-full lg:w-0 border border-primary rounded bg-sub-background h-full p-4 overflow-x-hidden overflow-y-auto">
+          {/* 選單 */}
+          <MobileMenu info={infoData} />
+          <aside className="hidden lg:block w-80 h-full shrink-0 border border-primary rounded-lg bg-sub-background p-4 overflow-x-hidden overflow-y-auto">
+            <Menu info={infoData} />
+          </aside>
+
+          {/* 內容：手機版使用整頁捲動，桌機版在面板內捲動 */}
+          <main className="flex-1 flex flex-col min-w-0 border border-primary rounded-lg bg-sub-background p-4 sm:p-6 lg:p-8 lg:h-full lg:overflow-x-hidden lg:overflow-y-auto">
             {children}
-          </div>
+          </main>
 
         </div>
       </body>

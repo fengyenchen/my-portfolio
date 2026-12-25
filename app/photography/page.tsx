@@ -10,7 +10,7 @@ export default async function PhotographyPage() {
   })
 
   return (
-    <div className="photography ">
+    <div className="photography page-enter flex-1 flex flex-col">
 
       <PhotographyClient initialPhotographs={photographs} />
 
